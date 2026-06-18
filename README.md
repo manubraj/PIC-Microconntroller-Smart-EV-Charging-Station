@@ -1,71 +1,193 @@
-# SMART-EV-CHARGING-STATION
-PIC18F4580-based Smart EV Charging Station simulation in Proteus. Features an event-driven Finite State Machine (FSM) simulating a mechanical plug-locking actuator, real-time diagnostic UART telemetry broadcasting (9600 Baud), interactive virtual terminal controls, custom 4-bit LCD status driver, and immediate emergency safety cut-offs.
-# Smart EV Charging Station Simulation
-**Simulate vehicle connector locking mechanics, broadcast live charging telemetry over UART, and handle safety cut-offs.**
+# PIC18F4580-Smart-EV-Charging-Station
+This project simulates an Electric Vehicle charging station with safety locks and serial telemetry output
+# PIC18F4580 Smart EV Charging Station
+
+## 💡 Overview
+
+This project implements a **Smart Electric Vehicle (EV) Charging Station** using the **PIC18F4580 microcontroller**. The system simulates real-world EV charging infrastructure with connector locking, battery charging, UART telemetry, charging mode selection, and emergency safety shutdown.
+
+The charging station uses a Finite State Machine (FSM) architecture to manage charging operations safely and efficiently.
 
 ---
 
-##  Project Concept
-This project simulates an Electric Vehicle (EV) charging station with safety locks and serial telemetry output using the **PIC18F4580** microcontroller:
-* **Plug Connection Detection:** Pressing Button 1 simulates plugging the charger into the car. The DC motor locks the plug in place (runs forward).
-* **UART Telemetry:** While charging, the system continuously broadcasts voltage, current, and state-of-charge (SOC %) information over serial TX.
-* **Manual Overrides:** Pressing Button 2 toggles the charge speed (Normal vs Fast charging rates).
-* **Safety Cut-off:** Pressing Button 3 (Emergency Stop) halts the process instantly, unlocks the plug (runs motor backward for 2 seconds), and alerts the operator.
+## 🚗 Features
 
-> ** Why this is important:** EV chargers lock the cable plug into the vehicle socket during active high-power current flow to prevent arcing. Releasing the cable requires a coordinated mechanical lock disengagement.
-
----
-
-##  Hardware Connections (Matrix)
-
-| PIC18 Pin | Target Component | Functional Purpose |
-| :--- | :--- | :--- |
-| **RB0** | Connector Plug Insert Switch | Simulates plug connection detection (Active LOW) |
-| **RB1** | Charge Speed Button | Normal vs Fast rate selector (Active LOW) |
-| **RB2** | Emergency Stop Button | Safety shutdown override (Active LOW) |
-| **RB4-RB7** | LCD D4-D7 | 4-bit mode data lines (Conflict-free PORTB) |
-| **RA0, RA1** | LCD RS, EN | LCD Register Select and Enable control pins |
-| **RC6 / TX** | Virtual Terminal RXD | Serial telemetry broadcaster (9600 Baud) |
-| **RC7 / RX** | Virtual Terminal TXD | Command input link (Unused in this simulation) |
-| **RD0, RD1** | L293D IN1, IN2 | Plug Solenoid Latch Actuator (DC Motor) |
-| **RD4** | Green LED | Station Available / Fully Charged (Add 220Ω resistor) |
-| **RD5** | Red LED | System Fault / Lock Error (Add 220Ω resistor) |
-| **RD6** | Yellow LED | Charging Active status (Blinks during charging, add 220Ω) |
+* EV Plug Connection Detection
+* Automatic Connector Locking Mechanism
+* DC Motor Controlled Plug Latch
+* Normal Charging Mode (AC)
+* Fast Charging Mode (DC)
+* UART Telemetry Monitoring
+* Real-Time Battery State of Charge Display
+* LCD User Interface
+* Emergency Stop System
+* Automatic Connector Release After Charging
+* LED Status Indicators
 
 ---
 
-![image alt](https://github.com/annabiju26-alt/SMART-EV-CHARGING-STATION/blob/aacd8becc7f5ef9cbf9f5f40886cc8fec14fad7d/ev.png.jpeg)
-##  Project Logic & State-Machine Architecture
-The firmware implements an Event-Driven Finite State Machine (FSM) using a `charge_state` control variable.
+## 🛠️ Hardware Requirements
 
-| State Index | Nominal Description | Triggers & Output Pins Actions | Next State Transition |
-| :---: | :--- | :--- | :--- |
-| **State 0** | Standby (Ready) | Green LED ON, Red & Yellow OFF, Motor stopped. LCD prints "STATUS: READY". Polls plug sensor. | Move to State 1 if RB0 goes LOW (Plug inserted). |
-| **State 1** | Locking Cable | Runs cable lock DC motor Forward (RD0=1, RD1=0) for 2 seconds. LCD prints "LOCKING PLUG". | Move to State 2 automatically after motor stops. |
-| **State 2** | Charging Active | Green LED OFF. Yellow LED toggles/flashes. Broadcasts telemetry logs over UART TX. Polls charge speed toggle. | Move to State 3 when battery level reaches 100%. |
-| **State 3** | Charge Complete | Yellow LED OFF, Green LED ON. Runs cable lock DC motor in Reverse (RD0=0, RD1=1) for 2 seconds to release cable. | Move back to State 0 after a 4-second delay. |
-| **State 4** | Emergency Fault | Triggered immediately if E-Stop button (RB2) is pressed. Stops motor, unlocks cable, and locks program. | System locked in infinite hazard loop. |
-
----
-
-##  How to Use & Test the Project
-
-###  Method 1: Interactive Serial Keyboard Inputs
-1. Run the Proteus simulation and locate the **Virtual Terminal** window.
-2. Click inside the Virtual Terminal screen to focus on it.
-3. Press **S** to simulate plugging in the cable. 
-4. Press **F** while charging is active to toggle between Normal (AC) and Fast (DC) charging rates.
-5. Press **K** to simulate aborting the charging process prematurely.
-6. Press **E** to trigger an immediate emergency stop routine.
-
-###  Method 2: Physical Hardware Push-Buttons
-1. Press the push-button connected to pin **RB0** to simulate physical connector insertion.
-2. Press the push-button connected to pin **RB1** to manually toggle between AC and DC charging speed.
-3. Press the push-button connected to pin **RB2** to initiate an E-Stop condition.
+* PIC18F4580 Microcontroller
+* 16×2 LCD Display (4-bit Mode)
+* L293D Motor Driver
+* DC Motor
+* Virtual Terminal (Proteus)
+* Push Buttons (3)
+* LEDs (Green, Red, Yellow)
+* 20 MHz Crystal Oscillator
+* 220 Ω Resistors
+* 5V Regulated Power Supply
+* Breadboard / PCB
 
 ---
 
-##  Embedded C Code (XC8)
+## 🔌 Hardware Connections
+
+### Push Buttons
+
+| PIC Pin | Function           |
+| ------- | ------------------ |
+| RB0     | Plug Insert Button |
+| RB1     | Charge Rate Toggle |
+| RB2     | Emergency Stop     |
+
+### LCD Connections
+
+| LCD Pin | PIC18F4580 Pin |
+| ------- | -------------- |
+| RS      | RA0            |
+| EN      | RA1            |
+| D4      | RB4            |
+| D5      | RB5            |
+| D6      | RB6            |
+| D7      | RB7            |
+
+### UART Communication
+
+| PIC Pin  | Device              |
+| -------- | ------------------- |
+| RC6 (TX) | Virtual Terminal RX |
+| RC7 (RX) | Virtual Terminal TX |
+
+### Motor Driver Connections
+
+| PIC Pin | Function  |
+| ------- | --------- |
+| RD0     | Motor IN1 |
+| RD1     | Motor IN2 |
+
+### LED Connections
+
+| PIC Pin | Indicator                  |
+| ------- | -------------------------- |
+| RD4     | Green LED (Ready/Complete) |
+| RD5     | Red LED (Fault)            |
+| RD6     | Yellow LED (Charging)      |
+| RD7     | Emergency Warning          |
+
+---
+
+## 🗺️ Circuit Diagram
+
+### Proteus Schematic
+
+Proteus schematic image here:
+![image alt](https://github.com/Abiramisankar0425/PIC18F4580-Smart-EV-Charging-Station/blob/7502a85ef8c51c5ba64c3040a64902c62ff6b3be/EV_charging.png)
+```
+```
+![image alt](https://github.com/Abiramisankar0425/PIC18F4580-Smart-EV-Charging-Station/blob/78e1a9f5b2980fc15d9339ebc5aa0ccaf0fb99d7/output.png)
+---
+
+## ⚙️ Finite State Machine (FSM)
+
+### State 0 – Ready
+
+* Green LED ON
+* Waiting for vehicle connection
+* LCD displays READY
+
+### State 1 – Connector Locking
+
+* Motor rotates forward
+* Charging plug is locked
+* Charging session initialized
+
+### State 2 – Charging
+
+* Yellow LED flashes
+* Battery SOC increases
+* UART telemetry transmitted
+* LCD shows charging status
+
+### State 3 – Charge Complete
+
+* Battery reaches 100%
+* Connector unlocks automatically
+* User notified to unplug vehicle
+
+### State 4 – Emergency Stop
+
+* Charging halted immediately
+* Connector unlocked
+* Red LED flashes continuously
+* System enters safe shutdown state
+
+---
+
+## 📡 UART Commands
+
+Commands can be entered through the Proteus Virtual Terminal.
+
+| Command | Function           |
+| ------- | ------------------ |
+| S       | Start Charging     |
+| F       | Toggle Fast Charge |
+| K       | Abort Charging     |
+| E       | Emergency Stop     |
+
+---
+
+## 📊 UART Output Example
+
+```text
+==========================================
+Smart EV Charging Station Online
+==========================================
+
+TX_DATA: SOC=10%, V=230V, I=32A
+TX_DATA: SOC=20%, V=230V, I=32A
+TX_DATA: SOC=40%, V=230V, I=32A
+
+FAST Charge Activated
+
+TX_DATA: SOC=60%, V=400V, I=120A
+TX_DATA: SOC=80%, V=400V, I=120A
+TX_DATA: SOC=100%, V=400V, I=120A
+
+Vehicle battery fully charged!
+Releasing connector plug...
+```
+
+---
+
+## ⚡ Charging Modes
+
+### Normal Charging
+
+* Voltage: 230V
+* Current: 32A
+* Charge Increment: 2%
+
+### Fast Charging
+
+* Voltage: 400V
+* Current: 120A
+* Charge Increment: 5%
+
+---
+
+## 💻 Source Code
 
 ```c
 #pragma config OSC = HS
@@ -240,7 +362,8 @@ void main() {
         
         // --- 3. FAULT / EMERGENCY SYSTEM DISCONNECT ---
         if (charge_state == 4) {
-            LATDbits.LATD6 = 0; // Stop charging (Yellow OFF)
+            // Stop charging (Yellow OFF)
+            LATDbits.LATD6 = 0;
             
             // Unlock Plug Latch Actuator (Motor Reverse RD0=0, RD1=1)
             command(0x01);
@@ -309,7 +432,7 @@ void main() {
         // --- 6. ACTIVE VEHICLE CHARGING LOOP ---
         if (charge_state == 2) {
             LATDbits.LATD4 = 0; // Green LED OFF
-            LATDbits.LATD6 = !LATDbits.LATD6; // Blink Yellow LED
+            LATDbits.LATD6 = !LATDbits.LATD6; // Blink Yellow LED (Charging active status)
             
             // Read manual speed selector switch (RB1)
             if (PORTBbits.RB1 == 0) {
@@ -363,7 +486,7 @@ void main() {
         // --- 7. CHARGING CYCLE COMPLETED ---
         if (charge_state == 3) {
             LATDbits.LATD6 = 0; // Yellow LED OFF
-            LATDbits.LATD4 = 1; // Green LED ON
+            LATDbits.LATD4 = 1; // Green LED ON (Available/Finished)
             
             command(0x01);
             lcd_print("CHARGE COMPLETE!");
@@ -390,4 +513,114 @@ void main() {
         delay_ms(100);
     }
 }
+```
 
+---
+
+## 🪜 Steps to Build & Test
+
+### 1️⃣ Create MPLAB Project
+
+Create a new project for PIC18F4580.
+
+### 2️⃣ Add Source Code
+
+Copy the EV charging station code into the project.
+
+### 3️⃣ Compile
+
+Build using XC8 Compiler.
+
+### 4️⃣ Generate HEX File
+
+Compile successfully to create HEX output.
+
+### 5️⃣ Load Into Proteus
+
+Load HEX file into PIC18F4580.
+
+### 6️⃣ Connect Components
+
+Wire LCD, buttons, motor driver, LEDs and virtual terminal.
+
+### 7️⃣ Run Simulation
+
+Observe:
+
+* LCD Messages
+* Charging States
+* Motor Locking System
+* UART Telemetry
+* Emergency Shutdown
+
+---
+
+## 🚗 Applications
+
+* Smart EV Charging Stations
+* EV Infrastructure Training
+* Embedded Systems Education
+* Industrial Automation Projects
+* FSM Demonstration Projects
+* UART Communication Experiments
+
+---
+
+## ✅ Advantages
+
+* Event-driven FSM Architecture
+* UART Telemetry Logging
+* Automatic Plug Locking
+* Emergency Safety System
+* Real-Time Battery Monitoring
+* User-Friendly LCD Interface
+* Easy Expansion for Future Features
+
+---
+
+## ⚠️ Limitations
+
+* Simulated Battery Model
+* Software Delay Based Timing
+* Single Vehicle Charging Support
+* No Real Battery Communication Protocol
+* No Payment Integration
+
+---
+
+## 🔮 Future Enhancements
+
+* RFID Authentication
+* CAN Bus Communication
+* Mobile App Monitoring
+* Cloud Telemetry Upload
+* BMS Integration
+* Smart Grid Support
+* Charging Cost Calculation
+* Touchscreen Interface
+
+---
+
+
+## 🙏 Acknowledgments
+
+Designed and simulated using:
+
+* PIC18F4580 Microcontroller
+* MPLAB X IDE
+* XC8 Compiler
+* Proteus Design Suite
+
+---
+
+## 📚 Resources
+
+* PIC18F4580 Datasheet
+* MPLAB X IDE
+* XC8 Compiler
+* Proteus Design Suite
+* UART Communication Documentation
+* EV Charging Standards Overview
+
+```
+```
